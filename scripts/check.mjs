@@ -1,0 +1,6 @@
+import {readdir,readFile} from 'node:fs/promises';import path from 'node:path';import {spawnSync} from 'node:child_process';
+const root=path.resolve('tgcloud');
+async function scan(dir){for(const e of await readdir(dir,{withFileTypes:true})){const p=path.join(dir,e.name);if(e.isDirectory()){await scan(p);continue}if(!/\.(m?js)$/.test(e.name))continue;const r=spawnSync(process.execPath,['--check',p],{stdio:'inherit'});if(r.status)throw Error('Syntax failed: '+p);if(path.resolve(p).startsWith(root+path.sep)){const content=await readFile(p,'utf8');for(const m of content.matchAll(/from\s+['"]([^'"]+)['"]/g)){const spec=m[1];if(spec==='sdk'||spec.startsWith('sdk/'))continue;if(!spec.startsWith('.')||!spec.endsWith('.js'))throw Error('Invalid runtime import: '+spec);const target=path.resolve(path.dirname(p),spec);if(!target.startsWith(root+path.sep))throw Error('Import outside tgcloud');await readFile(target);}}}}
+for(const folder of ['tgcloud','public','scripts','tests'])await scan(folder);
+const app=await readFile('public/app.js','utf8');if(app.includes("fetch('/api/")||app.includes('x-telegram-init-data'))throw Error('Legacy HTTP transport remains');
+console.log('Syntax, runtime import boundaries and native Mini App transport passed.');

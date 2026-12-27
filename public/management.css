@@ -1,0 +1,17 @@
+[hidden]{display:none!important}.list-search{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 18px}.list-search input{flex:1;min-width:180px}.list-search small{color:var(--muted);flex-basis:100%;font-size:11px}.select-search{margin:0 0 7px;font-size:12px}.entity-user-main{background:transparent!important;color:inherit;text-align:right;display:block;flex:1}.entity-delete{font-size:11px}.search-empty{margin-bottom:16px}.modal-actions .danger{box-shadow:none}
+
+.party-access{border:1px solid var(--line);border-radius:16px;padding:15px;min-width:0}.party-access legend{font-weight:600;font-size:13px}.party-access .check{padding:10px 0;border-bottom:1px solid var(--line)}.party-access>.muted{display:block;margin-top:10px}.party-access .actions{margin:8px 0}
+#app .dy-tools{display:flex;flex-wrap:nowrap;gap:10px;margin:16px 0}
+#app .dy-tools>.ghost,#app .dy-link{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:10px 8px;border:1px solid var(--line);border-radius:16px;background:var(--filter-surface,#fff);color:var(--ink);font:600 14px/1.6 Vazirmatn,Tahoma,sans-serif;text-decoration:none;box-shadow:0 3px 9px #13204105;transition:background .15s,transform .15s}
+#app .dy-tools>*{flex:1 1 0;min-width:0;margin:0}
+#app .dy-tools .icon,#app .dy-access span{color:var(--green)}
+#app .dy-link{--accent:#5943ce;--wash:#efecff}
+[data-theme=dark] #app .dy-link{--accent:#c5bbff;--wash:#332f57}
+#app .dy-tools .dy-link{background:var(--wash);border-color:transparent;color:var(--accent)}
+#app .dy-tools .dy-link .icon{color:inherit}
+#app .dy-link.dy-access{margin:14px 0;justify-content:flex-start;padding:12px 14px;gap:12px}
+#app .dy-access span{display:grid;place-items:center;background:var(--wash);color:var(--accent);border-radius:12px;width:38px;height:38px}
+#app .dy-access>.icon{margin-inline-start:auto;color:var(--muted);width:18px}
+#app .dy-link:active{transform:scale(.98)}
+#app .dy-link:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(max-width:360px){#app .dy-tools>.ghost,#app .dy-tools>.dy-link{font-size:13px;gap:5px;padding:9px 3px}}
