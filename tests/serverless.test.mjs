@@ -23,3 +23,25 @@ test('concurrent advance expenses persist exactly once and debt starts only afte
 test('disabling employee login does not prevent admin settlement of their outstanding expenses',async()=>{const f=await base();const e=await f.action('transaction.save',{kind:'advance_expense',amount:20,note:'از جیب'},2);await f.action('transaction.approve',{id:e.id});await f.action('user.save',{id:'2',name:'employee',role:'employee',active:false,accountIds:[]});await assert.rejects(()=>f.call('state',{},2));await f.action('transaction.save',{kind:'advance_fund',amount:20,accountId:f.accountId,advanceUserId:'2'});assert.equal((await f.call('state')).advances.find(a=>a.userId==='2').balance,0);});
 
 test('stale clients cannot post toman amounts after rial upgrade',async()=>{const f=await base();await assert.rejects(()=>f.service.perform('action',{action:'transaction.save',data:{kind:'payment',amount:1},requestId:'old-client'},{initData:{user:{id:1}}}),/نسخه قدیمی/);await assert.rejects(()=>f.service.perform('restore',{confirm:'RESTORE',id:'old'},{initData:{user:{id:1}}}),/نسخه قدیمی/);});
+test('unchanged poll checks user, version, Tehran date and revocation',async()=>{
+ const f=await base(),first=await f.call('state',{},2),known=first.sync
+ assert.equal(known.user,'2')
+ assert.deepEqual(await f.call('state',{known},2),{unchanged:true})
+ assert.equal((await f.call('state',{known},3)).user.id,'3')
+ assert.equal((await f.call('state',{known:{...known,day:'2000-01-01'}},2)).user.id,'2')
+ await f.action('account.save',{name:'new bank',opening:0})
+ const updated=await f.call('state',{known},2)
+ assert.ok(updated.sync.version>known.version)
+ await f.action('user.save',{id:'2',role:'employee',name:'employee',active:false})
+ await assert.rejects(f.call('state',{known},2))
+ const latest=await f.call('state')
+ await assert.rejects(f.call('state',{known:{...latest.sync,user:'2'}},2))
+})
+test('due recurring items are applied once before version acknowledgement',async()=>{
+ const f=await base()
+ await f.store.update(s=>s.recurring.push({id:'due',active:true,ownerId:'1',day:1,nextDate:new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tehran',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()),payload:{kind:'payment',accountId:f.accountId,amount:10}}))
+ const first=await f.call('state')
+ assert.equal(first.transactions.length,1)
+ assert.deepEqual(await f.call('state',{known:first.sync}),{unchanged:true})
+ assert.equal((await f.call('state')).transactions.length,1)
+})

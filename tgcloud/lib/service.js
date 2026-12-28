@@ -11,7 +11,24 @@ export function createService(store,api){const db=store.db;
  async function file(id,key,write=false){const {state}=await store.load(),f=await db.get('SELECT * FROM receipt_files WHERE id=:id',{':id':key});if(!f)throw Error('رسید پیدا نشد');const t=permission(state,id,f.transaction_id,write);if(write&&f.owner_id!==id)throw Error('بارگذاری متعلق به شما نیست');if(!write&&(!f.ready||!t.receipts.some(r=>r.key===`receipts/${t.id}/${key}`)))throw Error('رسید کامل نیست');return f;}
  async function assertUploadTarget(f){const {state}=await store.load();if(state.transactions.some(t=>t.id===f.transaction_id))return;await db.run('DELETE FROM receipt_chunks WHERE file_id=:id',{':id':f.id});await db.run('DELETE FROM receipt_files WHERE id=:id',{':id':f.id});throw Error('سند حذف شده است؛ بارگذاری متوقف شد');}
  async function perform(name,input={},ctx){const id=identity(ctx);
-  if(name==='state'){await store.update(s=>{active(s,id);runRecurring(s)});const {state}=await store.load();return visible(state,active(state,id));}
+  if(name==='state'){
+   const day=today(), known=input.known;
+   // Same revision and Tehran date: still verify the caller on every read.
+   if(known?.day===day&&known.user===id&&Number.isSafeInteger(known.version)){
+    const row=await db.get("SELECT json_extract(data,'$.users') AS members FROM ledger WHERE id=1 AND version=:version",{':version':known.version});
+    if(row){active({users:JSON.parse(row.members)},id);return {unchanged:true};}
+   }
+   let {state,version}=await store.load();
+   active(state,id);
+   const due=s=>s.recurring.some(r=>r.active&&r.nextDate<=day&&s.users.some(u=>u.id===r.ownerId&&u.active));
+   if(due(state)){
+    await store.update(s=>{active(s,id);runRecurring(s,day)});
+    ({state,version}=await store.load());
+   }
+   const result=visible(state,active(state,id));
+   if(!due(state))result.sync={version,day,user:id};
+   return result;
+  }
   const {state}=await store.load(),u=active(state,id);
   if(name==='androidDownload'){if(!ANDROID_APK)throw Error('فایل نصب اندروید برای این نسخه تنظیم نشده است');await api.document(id,decode64(ANDROID_APK),`Hesabyar-Android-${ANDROID_VERSION}.apk`,'application/vnd.android.package-archive');return {ok:true,version:ANDROID_VERSION,sha256:ANDROID_SHA256};}
   if(['action','restore'].includes(name)&&input.currency!=='IRR')throw Error('واحد برنامه به ریال تغییر کرده؛ برنامه را ببندید و دوباره باز کنید. ثبت با نسخه قدیمی مجاز نیست');
@@ -26,7 +43,7 @@ export function createService(store,api){const db=store.db;
   if(name==='backup'){if(u.role!=='admin')throw Error('فقط ادمین');await store.snapshot();return {format:'hesabyar-telegram-v2',exportedAt:new Date().toISOString(),state,receiptsIncluded:false};}
   if(name==='backupList'){if(u.role!=='admin')throw Error('فقط ادمین');return db.all('SELECT id,created_at FROM ledger_backups ORDER BY created_at DESC LIMIT 30');}
   if(name==='restore'){if(u.role!=='admin'||input.confirm!=='RESTORE')throw Error('تأیید بازیابی لازم است');const b=await db.get('SELECT data FROM ledger_backups WHERE id=:id',{':id':input.id});if(!b)throw Error('پشتیبان پیدا نشد');const restored=migrateToRial(JSON.parse(b.data)).state;if(!restored.users?.some(x=>x.id===id&&x.role==='admin'&&x.active))throw Error('این بازیابی دسترسی مدیر فعلی را حذف می‌کند');await store.snapshot();await store.update(s=>{if(active(s,id).role!=='admin')throw Error('فقط ادمین');for(const k of Object.keys(s))delete s[k];Object.assign(s,restored);s.audit.push({id:uid(),at:new Date().toISOString(),userId:id,action:'backup.restore',target:input.id});});return {ok:true};}
-  if(name==='maintenance'){const day=today();let count=0;for(const l of state.loans.filter(l=>l.ownerId===id)){for(const i of l.installments){if(i.amount<=paid(state,l.id,i.id)||(Date.parse(i.date)-Date.parse(day))/86400000>state.settings.reminderDays)continue;const key=`reminder:${day}:${l.id}:${i.id}`;const claimed=await store.update(s=>{active(s,id);if(s.notifications.some(n=>n.key===key))return false;s.notifications.push({key,userId:id,at:new Date().toISOString(),status:'sending'});return true});if(!claimed)continue;try{await api.sendMessage({chat_id:id,text:`قسط ${l.name}\nسررسید: ${displayDate(i.date)}\nمانده: ${i.amount-paid(state,l.id,i.id)} ریال`});await store.update(s=>{s.notifications.find(n=>n.key===key).status='sent'});count++;}catch(e){await store.update(s=>{s.notifications=s.notifications.filter(n=>n.key!==key)});throw e;}}}return {ok:true,sent:count};}
+  if(name==='maintenance'){const day=today();let count=0;for(const l of state.loans.filter(l=>l.ownerId===id)){for(const i of l.installments){if(i.amount<=paid(state,l.id,i.id)||(Date.parse(i.date)-Date.parse(day))/86400000>state.settings.reminderDays)continue;const key=`reminder:${day}:${l.id}:${i.id}`;if(state.notifications.some(n=>n.key===key))continue;const claimed=await store.update(s=>{active(s,id);if(s.notifications.some(n=>n.key===key))return false;s.notifications.push({key,userId:id,at:new Date().toISOString(),status:'sending'});return true});if(!claimed)continue;try{await api.sendMessage({chat_id:id,text:`قسط ${l.name}\nسررسید: ${displayDate(i.date)}\nمانده: ${i.amount-paid(state,l.id,i.id)} ریال`});await store.update(s=>{s.notifications.find(n=>n.key===key).status='sent'});count++;}catch(e){await store.update(s=>{s.notifications=s.notifications.filter(n=>n.key!==key)});throw e;}}}return {ok:true,sent:count};}
   throw Error('عملیات ناشناخته');
  }
  return {perform};

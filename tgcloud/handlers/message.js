@@ -6,6 +6,12 @@ import {smsImportLink} from '../lib/sms-import.js';
 export default async function(message){
  if(message.chat?.type!=='private'||!message.from?.id||message.from.is_bot)return;
  if(/^\/id(?:@\w+)?(?:\s|$)/.test(message.text||'')){await api.sendMessage({chat_id:message.chat.id,text:`شناسه عددی تلگرام شما: ${message.from.id}`});return;}
+ const link=/^\/start(?:@\w+)?\s+dy_(join|[1-9]\d{0,15}_[a-f0-9]{32})$/.exec((message.text||'').trim())
+ if(link&&APP_URL){
+  const join=link[1]==='join'
+  await api.sendMessage({chat_id:message.chat.id,text:join?'عضویت در دنگ‌یار و ساخت دفتر شخصی':'دعوت به حساب مشترک دنگ‌یار؛ جزئیات را قبل از پذیرش بررسی کنید.',reply_markup:{inline_keyboard:[[{text:join?'درخواست عضویت':'بررسی دعوت',web_app:{url:APP_URL+'/?dang=1&invite='+link[1]}}]]}})
+  return
+ }
  let state;try{({state}=await store.load())}catch{await api.sendMessage({chat_id:message.chat.id,text:'برنامه در حال راه‌اندازی است. برای دریافت شناسه خود /id را بفرستید.'});return;}
  const u=state.users.find(u=>u.id===String(message.from.id)&&u.active);if(!u||/^\/dang(?:@\w+)?(?:\s|$)/.test(message.text||'')){
  const grant=await db.get('SELECT enabled FROM dang_access WHERE id=:id',{':id':String(message.from.id)});
