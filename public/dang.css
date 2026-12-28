@@ -81,3 +81,23 @@ body:has(#dang){background:#f5f7fc;margin:0}
 #dang .hero h1{font-size:clamp(28px,8vw,36px)}
 #dang input[name=day]{font-family:Vazirmatn}
 #dang .hero .chip{display:inline-block}
+#dang .chooser a.opening{border-color:var(--violet)}
+#dang .chooser a.opening>.icon{display:none}
+#dang .chooser a.opening:after{content:'';width:18px;height:18px;border-radius:50%;border:2px solid var(--hair);border-top-color:var(--violet);animation:openBook .75s linear infinite}
+#dang[aria-busy=true] .chooser a:not(.opening){opacity:.6}
+@keyframes openBook{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#dang .chooser a.opening:after{animation:none}}
+#dang .face{width:44px;height:44px;object-fit:cover;border-radius:50%;background:var(--tint);flex:none}
+#dang .linksD{margin:12px 0}
+#dang .linksD input{font-size:13px;margin:6px 0 10px}
+#dang .linksD button{padding:9px 7px;flex:auto;min-height:44px}
+#dang .linksD canvas:not([hidden]){display:block;width:min(250px,100%);height:auto;margin:16px auto;image-rendering:pixelated}
+#dang .invite-page .pair,#dang .invite-page .quick,#dang .socialD{margin:14px 0}
+#dang .socialD [data-action=invite]{display:none}
+#dang .socialD [data-action=inbox]{min-height:40px}
+#dang [data-action=shared]{white-space:nowrap}
+#dang .linksD .quick{flex-wrap:wrap}
+#dang .line>div:has([data-action=allow]){max-width:60%}
+#dang .line [data-action=allow],#dang .line [data-action=deny]{padding:7px 12px}
+#dang .line .profile{min-width:0}
+#dang details .quick{margin-top:8px}

@@ -41,7 +41,7 @@ test('SQL separation, access control, revocation, CAS',async()=>{
  const grant={id:'22',name:'X',enabled:true}
  await go('11','grant',grant)
  assert.equal((await go('22','access')).finance,false)
- await go('22','read')
+ const boot=await go('22','boot');assert.equal(boot.initial.book,'22');assert.equal(boot.finance,false);assert.equal(boot.ledger,undefined);assert.equal((await go('11','boot',{menu:true})).initial,undefined);assert.equal((await go('11','boot',{dang:true})).initial.book,'11')
  await assert.rejects(go('11','read',{book:'22'}))
  await go('22','person',{version:0,name:'a'})
  await assert.rejects(go('22','person',{version:0,name:'b'}))
